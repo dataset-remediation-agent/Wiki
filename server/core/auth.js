@@ -141,14 +141,25 @@ module.exports = {
 
       // Revalidate and renew token
       if (mustRevalidate) {
-        const jwtPayload = jwt.decode(securityHelper.extractJWT(req))
+        const token = securityHelper.extractJWT(req)
+        let jwtPayload
+        try {
+          jwtPayload = jwt.verify(token, WIKI.config.certs.public, {
+            audience: WIKI.config.auth.audience,
+            issuer: 'urn:wiki.js',
+            algorithms: ['RS256'],
+            ignoreExpiration: true
+          })
+        } catch (errVerify) {
+          WIKI.logger.warn(errVerify)
+          return next()
+        }
         try {
           const newToken = await WIKI.models.users.refreshToken(jwtPayload.id)
           user = newToken.user
           user.permissions = user.getGlobalPermissions()
           user.groups = user.getGroups()
           req.user = user
-
           // Try headers, otherwise cookies for response
           if (req.get('content-type') === 'application/json') {
             res.set('new-jwt', newToken.token)
