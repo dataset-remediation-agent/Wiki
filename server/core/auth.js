@@ -141,8 +141,14 @@ module.exports = {
 
       // Revalidate and renew token
       if (mustRevalidate) {
-        const jwtPayload = jwt.decode(securityHelper.extractJWT(req))
         try {
+          const jwtPayload = jwt.verify(securityHelper.extractJWT(req), WIKI.config.certs.public, {
+            algorithms: ['RS256'],
+            audience: WIKI.config.auth.audience,
+            issuer: 'urn:wiki.js',
+            // Expiration may be ignored only after the renewal-window check above.
+            ignoreExpiration: info instanceof Error && info.name === 'TokenExpiredError'
+          })
           const newToken = await WIKI.models.users.refreshToken(jwtPayload.id)
           user = newToken.user
           user.permissions = user.getGlobalPermissions()
