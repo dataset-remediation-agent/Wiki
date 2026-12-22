@@ -141,8 +141,14 @@ module.exports = {
 
       // Revalidate and renew token
       if (mustRevalidate) {
-        const jwtPayload = jwt.decode(securityHelper.extractJWT(req))
         try {
+          const jwtPayload = jwt.verify(securityHelper.extractJWT(req), WIKI.config.certs.public, {
+            algorithms: ['RS256'],
+            audience: WIKI.config.auth.audience,
+            issuer: 'urn:wiki.js',
+            // Without a Passport user, renewal is only reached within the expiration grace period.
+            ignoreExpiration: !user
+          })
           const newToken = await WIKI.models.users.refreshToken(jwtPayload.id)
           user = newToken.user
           user.permissions = user.getGlobalPermissions()
