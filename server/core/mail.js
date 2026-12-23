@@ -37,7 +37,7 @@ module.exports = {
           }
         }
       }
-      this.transport = nodemailer.createTransport(conf)
+      this.transport = nodemailer.createTransport({ ...conf, requireTLS: true })
     } else {
       WIKI.logger.warn('Mail is not setup! Please set the configuration in the administration area!')
       this.transport = null
